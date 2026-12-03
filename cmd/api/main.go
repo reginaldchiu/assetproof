@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"github.com/reginaldchiu/assetproof/internal/config"
+	"github.com/reginaldchiu/assetproof/internal/logger"
 	"github.com/reginaldchiu/assetproof/internal/server"
 )
 
@@ -19,7 +19,8 @@ const shutdownTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, "assetproof", err)
+		os.Exit(1)
 	}
 }
 
@@ -29,7 +30,15 @@ func run() error {
 		return fmt.Errorf("load configuration: %w", err)
 	}
 
-	srv := server.New(cfg)
+	appLogger, err := logger.New(logger.Config{
+		Level:  cfg.Log.Level,
+		Format: cfg.Log.Format,
+	})
+	if err != nil {
+		return fmt.Errorf("create logger: %w", err)
+	}
+
+	srv := server.New(cfg, appLogger)
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
@@ -41,11 +50,11 @@ func run() error {
 	errCh := make(chan error, 1)
 
 	go func() {
-		log.Printf(
-			"starting %s (%s) on %s",
-			cfg.App.Name,
-			cfg.App.Env,
-			cfg.HTTP.Addr,
+		appLogger.Info(
+			"HTTP server starting",
+			"service", cfg.App.Name,
+			"environment", cfg.App.Env,
+			"address", cfg.HTTP.Addr,
 		)
 		errCh <- srv.ListenAndServe()
 	}()
@@ -56,10 +65,12 @@ func run() error {
 			return nil
 		}
 
+		appLogger.Error("HTTP server failed", "error", err)
+
 		return fmt.Errorf("HTTP server failed: %w", err)
 
 	case <-ctx.Done():
-		log.Println("shutdown signal received")
+		appLogger.Info("shutdown signal received")
 
 		shutdownCtx, cancel := context.WithTimeout(
 			context.Background(),
@@ -68,7 +79,11 @@ func run() error {
 		defer cancel()
 
 		if err := srv.Shutdown(shutdownCtx); err != nil {
-			_ = srv.Close()
+			appLogger.Error("HTTP server graceful shutdown failed", "error", err)
+
+			if closeErr := srv.Close(); closeErr != nil {
+				appLogger.Error("HTTP server forced close failed.", "error", closeErr)
+			}
 
 			return fmt.Errorf("HTTP server shutdown failed: %w", err)
 		}
@@ -76,10 +91,12 @@ func run() error {
 		err := <-errCh
 
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			appLogger.Error("HTTP server stopped unexpectedly", "error", err)
+
 			return fmt.Errorf("HTTP server stopped unexpectedly: %w", err)
 		}
 
-		log.Println("HTTP server stopped gracefully")
+		appLogger.Info("HTTP server stopped gracefully")
 
 		return nil
 	}

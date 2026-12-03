@@ -1,14 +1,22 @@
 package server
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/reginaldchiu/assetproof/internal/config"
 )
 
+func newTestLogger(output *bytes.Buffer) *slog.Logger {
+	return slog.New(slog.NewTextHandler(output, nil))
+}
+
 func TestNew_ServerConfiguration(t *testing.T) {
+	logger := newTestLogger(&bytes.Buffer{})
 	cfg := config.Config{
 		App: config.AppConfig{
 			Name: "assetproof-api",
@@ -19,7 +27,7 @@ func TestNew_ServerConfiguration(t *testing.T) {
 		},
 	}
 
-	srv := New(cfg)
+	srv := New(cfg, logger)
 
 	if srv.Addr != ":8080" {
 		t.Errorf("expected address :8080, got %s", srv.Addr)
@@ -35,6 +43,7 @@ func TestNew_ServerConfiguration(t *testing.T) {
 }
 
 func TestNew_HealthEndpoint(t *testing.T) {
+	logger := newTestLogger(&bytes.Buffer{})
 	cfg := config.Config{
 		App: config.AppConfig{
 			Name: "assetproof-api",
@@ -45,7 +54,7 @@ func TestNew_HealthEndpoint(t *testing.T) {
 		},
 	}
 
-	srv := New(cfg)
+	srv := New(cfg, logger)
 
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec := httptest.NewRecorder()
@@ -64,6 +73,7 @@ func TestNew_HealthEndpoint(t *testing.T) {
 }
 
 func TestNew_NotFound(t *testing.T) {
+	logger := newTestLogger(&bytes.Buffer{})
 	cfg := config.Config{
 		App: config.AppConfig{
 			Name: "assetproof-api",
@@ -74,7 +84,7 @@ func TestNew_NotFound(t *testing.T) {
 		},
 	}
 
-	srv := New(cfg)
+	srv := New(cfg, logger)
 
 	req := httptest.NewRequest(http.MethodGet, "/not-found", nil)
 	rec := httptest.NewRecorder()
@@ -94,7 +104,9 @@ func TestNewWithHandler(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	srv := NewWithHandler(":9090", customHandler)
+	logger := newTestLogger(&bytes.Buffer{})
+
+	srv := NewWithHandler(":9090", customHandler, logger)
 
 	if srv.Addr != ":9090" {
 		t.Errorf("expected address :9090, got %s", srv.Addr)
@@ -111,5 +123,26 @@ func TestNewWithHandler(t *testing.T) {
 
 	if rec.Code != http.StatusNoContent {
 		t.Errorf("expected status %d, got %d", http.StatusNoContent, rec.Code)
+	}
+}
+
+func TestSlogWriter_Write(t *testing.T) {
+	var output bytes.Buffer
+	logger := newTestLogger(&output)
+
+	writer := slogWriter{logger}
+
+	message := "http server error\n"
+	n, err := writer.Write([]byte(message))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if n != len(message) {
+		t.Fatalf("expected %d bytes written, got %d", len(message), n)
+	}
+
+	if !strings.Contains(output.String(), "http server error") {
+		t.Fatalf("expected log message in output, got %q", output.String())
 	}
 }
