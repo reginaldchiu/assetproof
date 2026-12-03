@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/reginaldchiu/assetproof/internal/config"
@@ -122,5 +123,26 @@ func TestNewWithHandler(t *testing.T) {
 
 	if rec.Code != http.StatusNoContent {
 		t.Errorf("expected status %d, got %d", http.StatusNoContent, rec.Code)
+	}
+}
+
+func TestSlogWriter_Write(t *testing.T) {
+	var output bytes.Buffer
+	logger := newTestLogger(&output)
+
+	writer := slogWriter{logger}
+
+	message := "http server error\n"
+	n, err := writer.Write([]byte(message))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if n != len(message) {
+		t.Fatalf("expected %d bytes written, got %d", len(message), n)
+	}
+
+	if !strings.Contains(output.String(), "http server error") {
+		t.Fatalf("expected log message in output, got %q", output.String())
 	}
 }

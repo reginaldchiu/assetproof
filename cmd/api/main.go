@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -20,7 +19,8 @@ const shutdownTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, "assetproof", err)
+		os.Exit(1)
 	}
 }
 
@@ -70,7 +70,7 @@ func run() error {
 		return fmt.Errorf("HTTP server failed: %w", err)
 
 	case <-ctx.Done():
-		log.Println("shutdown signal received")
+		appLogger.Info("shutdown signal received")
 
 		shutdownCtx, cancel := context.WithTimeout(
 			context.Background(),
