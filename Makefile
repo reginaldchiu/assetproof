@@ -1,4 +1,4 @@
-.PHONY: buld test test-race run fmt vet clean
+.PHONY: build test test-race run fmt vet clean
 
 build:
 	mkdir -p bin
