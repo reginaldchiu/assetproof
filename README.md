@@ -41,7 +41,7 @@ mise install
 
 Create the local environment file:
 
-```base
+```bash
 make env
 ```
 
@@ -89,7 +89,7 @@ curl http://localhost:8080/health
 
 ### Database
 
-PostgreSQL runs locally through Dokcer Compose.
+PostgreSQL runs locally through Docker Compose.
 
 Default connection settings:
 
