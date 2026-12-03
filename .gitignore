@@ -1,0 +1,23 @@
+# Go
+/bin/
+/dist/
+*.exe
+*.out
+*.test
+coverage.*
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+.log
