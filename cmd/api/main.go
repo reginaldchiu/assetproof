@@ -11,13 +11,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/reginaldchiu/assetproof/internal/config"
 	"github.com/reginaldchiu/assetproof/internal/server"
 )
 
-const (
-	defaultHTTPAddr = ":8080"
-	shutdownTimeout = 10 * time.Second
-)
+const shutdownTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {
@@ -26,13 +24,12 @@ func main() {
 }
 
 func run() error {
-	addr := os.Getenv("HTTP_ADDR")
-
-	if addr == "" {
-		addr = defaultHTTPAddr
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("load configuration: %w", err)
 	}
 
-	srv := server.New(addr)
+	srv := server.New(cfg)
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
@@ -44,7 +41,12 @@ func run() error {
 	errCh := make(chan error, 1)
 
 	go func() {
-		log.Printf("starting AssetProof API on %s", addr)
+		log.Printf(
+			"starting %s (%s) on %s",
+			cfg.App.Name,
+			cfg.App.Env,
+			cfg.HTTP.Addr,
+		)
 		errCh <- srv.ListenAndServe()
 	}()
 

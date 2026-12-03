@@ -5,20 +5,19 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/reginaldchiu/assetproof/internal/config"
 	"github.com/reginaldchiu/assetproof/internal/health"
 )
 
-const DefaultServiceName = "assetproof-api"
-
-func New(addr string) *http.Server {
+func New(cfg config.Config) *http.Server {
 	mux := http.NewServeMux()
 
 	mux.Handle(
 		"GET /health",
-		health.NewHandler(DefaultServiceName),
+		health.NewHandler(cfg.App.Name),
 	)
 
-	return NewWithHandler(addr, mux)
+	return NewWithHandler(cfg.HTTP.Addr, mux)
 }
 
 func NewWithHandler(addr string, handler http.Handler) *http.Server {
