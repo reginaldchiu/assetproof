@@ -9,8 +9,6 @@ import (
 	"github.com/reginaldchiu/assetproof/internal/health"
 )
 
-const DefaultServiceName = "assetproof-api"
-
 func New(cfg config.Config) *http.Server {
 	mux := http.NewServeMux()
 

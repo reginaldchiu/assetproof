@@ -15,10 +15,7 @@ import (
 	"github.com/reginaldchiu/assetproof/internal/server"
 )
 
-const (
-	defaultHTTPAddr = ":8080"
-	shutdownTimeout = 10 * time.Second
-)
+const shutdownTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {

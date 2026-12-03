@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"testing"
 )
 
@@ -65,6 +66,14 @@ func TestLoad(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			for _, key := range []string{
+				"APP_NAME",
+				"APP_ENV",
+				"HTTP_ADDR",
+			} {
+				unsetEnv(t, key)
+			}
+
 			t.Setenv("APP_NAME", defaultAppName)
 			t.Setenv("APP_ENV", defaultAppEnv)
 			t.Setenv("HTTP_ADDR", defaultHTTPAddr)
@@ -167,6 +176,14 @@ func TestConfigValidate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			for _, key := range []string{
+				"APP_NAME",
+				"APP_ENV",
+				"HTTP_ADDR",
+			} {
+				unsetEnv(t, key)
+			}
+
 			err := tt.config.Validate()
 
 			if tt.wantErr && err == nil {
@@ -178,4 +195,28 @@ func TestConfigValidate(t *testing.T) {
 			}
 		})
 	}
+}
+
+func unsetEnv(t *testing.T, key string) {
+	t.Helper()
+
+	value, exists := os.LookupEnv(key)
+
+	if err := os.Unsetenv(key); err != nil {
+		t.Fatalf("Unsetenv(%q): %v", key, err)
+	}
+
+	t.Cleanup(func() {
+		var err error
+
+		if exists {
+			err = os.Setenv(key, value)
+		} else {
+			err = os.Unsetenv(key)
+		}
+
+		if err != nil {
+			t.Errorf("restore environment variable %q: %v", key, err)
+		}
+	})
 }
