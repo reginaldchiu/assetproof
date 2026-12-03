@@ -13,7 +13,7 @@ func TestLoad(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name: "uses default values",
+			name: "uses development defaults",
 			want: Config{
 				App: AppConfig{
 					Name: defaultAppName,
@@ -22,14 +22,39 @@ func TestLoad(t *testing.T) {
 				HTTP: HTTPConfig{
 					Addr: defaultHTTPAddr,
 				},
+				Log: LogConfig{
+					Level:  "info",
+					Format: "text",
+				},
+			},
+		},
+		{
+			name: "uses production JSON format by default",
+			env: map[string]string{
+				"APP_ENV": "production",
+			},
+			want: Config{
+				App: AppConfig{
+					Name: defaultAppName,
+					Env:  "production",
+				},
+				HTTP: HTTPConfig{
+					Addr: defaultHTTPAddr,
+				},
+				Log: LogConfig{
+					Level:  "info",
+					Format: "json",
+				},
 			},
 		},
 		{
 			name: "loads custom values",
 			env: map[string]string{
-				"APP_NAME":  "assetproof-test",
-				"APP_ENV":   "test",
-				"HTTP_ADDR": ":9090",
+				"APP_NAME":   "assetproof-test",
+				"APP_ENV":    "test",
+				"HTTP_ADDR":  ":9090",
+				"LOG_LEVEL":  "debug",
+				"LOG_FORMAT": "text",
 			},
 			want: Config{
 				App: AppConfig{
@@ -38,6 +63,30 @@ func TestLoad(t *testing.T) {
 				},
 				HTTP: HTTPConfig{
 					Addr: ":9090",
+				},
+				Log: LogConfig{
+					Level:  "debug",
+					Format: "text",
+				},
+			},
+		},
+		{
+			name: "explicit log format override environment default",
+			env: map[string]string{
+				"APP_ENV":    "production",
+				"LOG_FORMAT": "text",
+			},
+			want: Config{
+				App: AppConfig{
+					Name: defaultAppName,
+					Env:  "production",
+				},
+				HTTP: HTTPConfig{
+					Addr: defaultHTTPAddr,
+				},
+				Log: LogConfig{
+					Level:  "info",
+					Format: "text",
 				},
 			},
 		},
@@ -62,6 +111,20 @@ func TestLoad(t *testing.T) {
 			},
 			wantErr: true,
 		},
+		{
+			name: "rejects invalid log level",
+			env: map[string]string{
+				"LOG_LEVEL": "trace",
+			},
+			wantErr: true,
+		},
+		{
+			name: "rejects invalid log format",
+			env: map[string]string{
+				"LOG_FORMAT": "xml",
+			},
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -70,6 +133,8 @@ func TestLoad(t *testing.T) {
 				"APP_NAME",
 				"APP_ENV",
 				"HTTP_ADDR",
+				"LOG_LEVEL",
+				"LOG_FORMAT",
 			} {
 				unsetEnv(t, key)
 			}
@@ -114,7 +179,35 @@ func TestConfigValidate(t *testing.T) {
 				HTTP: HTTPConfig{
 					Addr: ":8080",
 				},
+				Log: LogConfig{
+					Level:  "info",
+					Format: "text",
+				},
 			},
+		},
+		{
+			name: "invalid log level",
+			config: Config{
+				App:  AppConfig{Name: "test", Env: "development"},
+				HTTP: HTTPConfig{Addr: ":8080"},
+				Log: LogConfig{
+					Level:  "trace",
+					Format: "text",
+				},
+			},
+			wantErr: true,
+		},
+		{
+			name: "invalid log format",
+			config: Config{
+				App:  AppConfig{Name: "test", Env: "development"},
+				HTTP: HTTPConfig{Addr: ":8080"},
+				Log: LogConfig{
+					Level:  "info",
+					Format: "xml",
+				},
+			},
+			wantErr: true,
 		},
 		{
 			name: "empty app name",
