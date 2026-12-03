@@ -4,10 +4,22 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/reginaldchiu/assetproof/internal/config"
 )
 
 func TestNew_ServerConfiguration(t *testing.T) {
-	srv := New(":8080")
+	cfg := config.Config{
+		App: config.AppConfig{
+			Name: "assetproof-api",
+			Env:  "test",
+		},
+		HTTP: config.HTTPConfig{
+			Addr: ":8080",
+		},
+	}
+
+	srv := New(cfg)
 
 	if srv.Addr != ":8080" {
 		t.Errorf("expected address :8080, got %s", srv.Addr)
@@ -23,7 +35,17 @@ func TestNew_ServerConfiguration(t *testing.T) {
 }
 
 func TestNew_HealthEndpoint(t *testing.T) {
-	srv := New(":8080")
+	cfg := config.Config{
+		App: config.AppConfig{
+			Name: "assetproof-api",
+			Env:  "test",
+		},
+		HTTP: config.HTTPConfig{
+			Addr: ":8080",
+		},
+	}
+
+	srv := New(cfg)
 
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec := httptest.NewRecorder()
@@ -42,7 +64,17 @@ func TestNew_HealthEndpoint(t *testing.T) {
 }
 
 func TestNew_NotFound(t *testing.T) {
-	srv := New(":8080")
+	cfg := config.Config{
+		App: config.AppConfig{
+			Name: "assetproof-api",
+			Env:  "test",
+		},
+		HTTP: config.HTTPConfig{
+			Addr: ":8080",
+		},
+	}
+
+	srv := New(cfg)
 
 	req := httptest.NewRequest(http.MethodGet, "/not-found", nil)
 	rec := httptest.NewRecorder()
