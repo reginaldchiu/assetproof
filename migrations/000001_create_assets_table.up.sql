@@ -22,9 +22,6 @@ CREATE TABLE assets (
         CHECK (updated_at >= created_at)
 );
 
-CREATE INDEX idx_assets_owner_id
-    ON assets(owner_id);
-
 CREATE INDEX idx_assets_owner_created_at
     ON assets(owner_id, created_at DESC);
 
