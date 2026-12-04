@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"testing"
+	"time"
 )
 
 func TestLoad(t *testing.T) {
@@ -26,6 +27,7 @@ func TestLoad(t *testing.T) {
 					Level:  "info",
 					Format: "text",
 				},
+				Database: defaultDatabaseConfig(),
 			},
 		},
 		{
@@ -45,6 +47,7 @@ func TestLoad(t *testing.T) {
 					Level:  "info",
 					Format: "json",
 				},
+				Database: defaultDatabaseConfig(),
 			},
 		},
 		{
@@ -55,6 +58,17 @@ func TestLoad(t *testing.T) {
 				"HTTP_ADDR":  ":9090",
 				"LOG_LEVEL":  "debug",
 				"LOG_FORMAT": "text",
+
+				"POSTGRES_HOST":               "db.example.com",
+				"POSTGRES_PORT":               "5433",
+				"POSTGRES_USER":               "custom_user",
+				"POSTGRES_PASSWORD":           "secret",
+				"POSTGRES_DB":                 "assetproof_staging",
+				"POSTGRES_SSLMODE":            "require",
+				"POSTGRES_MAX_OPEN_CONNS":     "50",
+				"POSTGRES_MAX_IDLE_CONNS":     "10",
+				"POSTGRES_CONN_MAX_LIFETIME":  "10m",
+				"POSTGRES_CONN_MAX_IDLE_TIME": "3m",
 			},
 			want: Config{
 				App: AppConfig{
@@ -67,6 +81,18 @@ func TestLoad(t *testing.T) {
 				Log: LogConfig{
 					Level:  "debug",
 					Format: "text",
+				},
+				Database: DatabaseConfig{
+					Host:            "db.example.com",
+					Port:            5433,
+					User:            "custom_user",
+					Password:        "secret",
+					Name:            "assetproof_staging",
+					SSLMode:         "require",
+					MaxOpenConns:    50,
+					MaxIdleConns:    10,
+					ConnMaxLifetime: 10 * time.Minute,
+					ConnMaxIdleTime: 3 * time.Minute,
 				},
 			},
 		},
@@ -88,7 +114,65 @@ func TestLoad(t *testing.T) {
 					Level:  "info",
 					Format: "text",
 				},
+				Database: defaultDatabaseConfig(),
 			},
+		},
+		{
+			name: "empty log values use defaults",
+			env: map[string]string{
+				"APP_ENV":    "development",
+				"LOG_LEVEL":  "",
+				"LOG_FORMAT": "",
+			},
+			want: Config{
+				App: AppConfig{
+					Name: "assetproof-api",
+					Env:  "development",
+				},
+				HTTP: HTTPConfig{
+					Addr: ":8080",
+				},
+				Log: LogConfig{
+					Level:  "info",
+					Format: "text",
+				},
+				Database: defaultDatabaseConfig(),
+			},
+		},
+		{
+			name: "rejects invalid postgres port",
+			env: map[string]string{
+				"POSTGRES_PORT": "invalid",
+			},
+			wantErr: true,
+		},
+		{
+			name: "rejects invalid max open connections",
+			env: map[string]string{
+				"POSTGRES_MAX_OPEN_CONNS": "invalid",
+			},
+			wantErr: true,
+		},
+		{
+			name: "rejects invalid max idle connections",
+			env: map[string]string{
+				"POSTGRES_MAX_IDLE_CONNS": "invalid",
+			},
+			wantErr: true,
+		},
+		{
+			name: "rejects invalid connection max lifetime",
+			env: map[string]string{
+				"POSTGRES_CONN_MAX_LIFETIME": "invalid",
+			},
+			wantErr: true,
+		},
+		{
+			name: "rejects invalid connection max idle time",
+			env: map[string]string{
+				"POSTGRES_CONN_MAX_IDLE_TIME": "invalid",
+			},
+			wantErr: true,
 		},
 		{
 			name: "rejects empty app name",
@@ -278,6 +362,21 @@ func TestConfigValidate(t *testing.T) {
 	}
 }
 
+func defaultDatabaseConfig() DatabaseConfig {
+	return DatabaseConfig{
+		Host:            "localhost",
+		Port:            5432,
+		User:            "assetproof",
+		Password:        "",
+		Name:            "assetproof",
+		SSLMode:         "disable",
+		MaxOpenConns:    25,
+		MaxIdleConns:    5,
+		ConnMaxLifetime: 5 * time.Minute,
+		ConnMaxIdleTime: 5 * time.Minute,
+	}
+}
+
 func unsetEnv(t *testing.T, key string) {
 	t.Helper()
 
@@ -300,4 +399,30 @@ func unsetEnv(t *testing.T, key string) {
 			t.Errorf("restore environment variable %q: %v", key, err)
 		}
 	})
+}
+
+func clearConfigEnv(t *testing.T) {
+	t.Helper()
+
+	keys := []string{
+		"APP_NAME",
+		"APP_ENV",
+		"HTTP_ADDR",
+		"LOG_LEVEL",
+		"LOG_FORMAT",
+		"POSTGRES_HOST",
+		"POSTGRES_PORT",
+		"POSTGRES_USER",
+		"POSTGRES_PASSWORD",
+		"POSTGRES_DB",
+		"POSTGRES_SSLMODE",
+		"POSTGRES_MAX_OPEN_CONNS",
+		"POSTGRES_MAX_IDLE_CONNS",
+		"POSTGRES_CONN_MAX_LIFETIME",
+		"POSTGRES_CONN_MAX_IDLE_TIME",
+	}
+
+	for _, key := range keys {
+		unsetEnv(t, key)
+	}
 }

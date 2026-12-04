@@ -36,7 +36,7 @@ dev-up: env
 	$(COMPOSE) up -d
 
 dev-down:
-	$(COMPOSE) down
+	$(COMPOSE) down -v
 
 dev-logs:
 	$(COMPOSE) logs -f postgres
