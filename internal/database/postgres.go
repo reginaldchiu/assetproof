@@ -50,7 +50,7 @@ func validateConfig(cfg config.DatabaseConfig) error {
 	var errs []string
 
 	if strings.TrimSpace(cfg.Host) == "" {
-		errs = append(errs, "POSTGRES_HOST must not by empty")
+		errs = append(errs, "POSTGRES_HOST must not be empty")
 	}
 
 	if cfg.Port < 1 || cfg.Port > 65535 {

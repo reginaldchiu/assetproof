@@ -22,7 +22,7 @@ func validConfig() config.DatabaseConfig {
 	}
 }
 
-func TestValideConfig(t *testing.T) {
+func TestValidateConfig(t *testing.T) {
 	tests := []struct {
 		name    string
 		modify  func(*config.DatabaseConfig)

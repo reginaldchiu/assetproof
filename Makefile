@@ -36,7 +36,7 @@ dev-up: env
 	$(COMPOSE) up -d
 
 dev-down:
-	$(COMPOSE) down -v
+	$(COMPOSE) down
 
 dev-logs:
 	$(COMPOSE) logs -f postgres
@@ -46,3 +46,6 @@ dev-ps:
 
 dev-shell:
 	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+dev-clean:
+	$(COMPOSE) down -v
