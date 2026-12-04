@@ -11,11 +11,15 @@ import (
 	"time"
 
 	"github.com/reginaldchiu/assetproof/internal/config"
+	"github.com/reginaldchiu/assetproof/internal/database"
 	"github.com/reginaldchiu/assetproof/internal/logger"
 	"github.com/reginaldchiu/assetproof/internal/server"
 )
 
-const shutdownTimeout = 10 * time.Second
+const (
+	shutdownTimeout        = 10 * time.Second
+	databaseConnectTimeout = 5 * time.Second
+)
 
 func main() {
 	if err := run(); err != nil {
@@ -37,6 +41,29 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("create logger: %w", err)
 	}
+
+	databaseCtx, databaseCancel := context.WithTimeout(
+		context.Background(),
+		databaseConnectTimeout,
+	)
+	defer databaseCancel()
+
+	db, err := database.Open(databaseCtx, cfg.Database)
+	if err != nil {
+		appLogger.Error("database connection failed", "error", err)
+		return fmt.Errorf("connect to database: %w", err)
+	}
+
+	defer func() {
+		if err := db.Close(); err != nil {
+			appLogger.Error("database connection close failed", "error", err)
+			return
+		}
+
+		appLogger.Info("database connection closed")
+	}()
+
+	appLogger.Info("database connected")
 
 	srv := server.New(cfg, appLogger)
 

@@ -46,3 +46,6 @@ dev-ps:
 
 dev-shell:
 	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+dev-clean:
+	$(COMPOSE) down -v
