@@ -1,4 +1,4 @@
-// Package asset provides
+// Package asset provides defines application-level asset persistence contracts.
 package asset
 
 import (

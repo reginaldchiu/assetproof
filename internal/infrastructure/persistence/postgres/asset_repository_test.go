@@ -2,12 +2,8 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
 	"database/sql/driver"
 	"errors"
-	"fmt"
-	"regexp"
-	"strings"
 	"testing"
 	"time"
 
@@ -72,19 +68,6 @@ func assetColumns() []string {
 		"status",
 		"created_at",
 		"updated_at",
-	}
-}
-
-func assetRow(entity *domainasset.Asset) []driver.Value {
-	return []driver.Value{
-		entity.ID().String(),
-		entity.OwnerID().String(),
-		entity.ContentHash().String(),
-		entity.Title(),
-		entity.Description(),
-		string(entity.Status()),
-		entity.CreatedAt(),
-		entity.UpdatedAt(),
 	}
 }
 
@@ -613,11 +596,3 @@ func mustParseOwnerID(t *testing.T, value string) domainasset.OwnerID {
 
 	return id
 }
-
-// Compile-time check that test fixtures use the expected SQL driver types.
-var (
-	_ *sql.DB
-	_ = fmt.Sprintf
-	_ = regexp.QuoteMeta
-	_ = strings.TrimSpace
-)

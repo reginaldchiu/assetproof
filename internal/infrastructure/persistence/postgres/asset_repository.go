@@ -1,4 +1,4 @@
-// Package postgres provides
+// Package postgres provides PostgreSQL persistence implementations.
 package postgres
 
 import (
@@ -240,7 +240,7 @@ func scanAsset(row rowScanner) (*domainasset.Asset, error) {
 
 	parsedHash, err := domainasset.NewContentHash(contentHash)
 	if err != nil {
-		return nil, fmt.Errorf("parse content hash :%w", err)
+		return nil, fmt.Errorf("parse content hash: %w", err)
 	}
 
 	if !createdAt.Valid || !updatedAt.Valid {
