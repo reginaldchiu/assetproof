@@ -8,6 +8,7 @@ var (
 	ErrInvalidContentHash = errors.New("invalid content hash")
 	ErrInvalidTitle       = errors.New("invalid asset title")
 	ErrInvalidStatus      = errors.New("invalid asset status")
+	ErrInvalidTimestamp   = errors.New("invalid asset timestamp")
 
 	ErrContentHashImmutable = errors.New("content hash cannot be changed")
 	ErrInvalidTransition    = errors.New("invalid asset status transition")
