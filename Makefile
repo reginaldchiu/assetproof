@@ -1,7 +1,9 @@
 .PHONY: build test test-race run fmt vet clean \
-				env dev-up dev-down dev-logs dev-ps dev-shell
+				env dev-up dev-down dev-logs dev-ps dev-shell dev-clean \
+				migrate-create migrate-up migrate-down migrate-version migrate-force
 
 COMPOSE = docker compose --project-directory . -f deployments/docker/compose.yaml
+MIGRATIONS_DIR = migrations
 
 build:
 	mkdir -p bin
@@ -32,6 +34,8 @@ env:
 	@test -f .env || cp .env.example .env
 	@echo "Environment file ready."
 
+# Docker PostgreSql
+
 dev-up: env
 	$(COMPOSE) up -d
 
@@ -49,3 +53,26 @@ dev-shell:
 
 dev-clean:
 	$(COMPOSE) down -v
+
+# Database migrations
+
+migrate-create:
+	@test -n "$(name)" || (echo "Usage: make migrate-create name-create_example_table" >&2; exit 1)
+	migrate create -ext sql -dir $(MIGRATIONS_DIR) -seq "$(name)"
+
+migrate-up:
+	@test -n "$$DATABASE_URL" || (echo "Error: DATABASE_URL is not set" >&2; exit 1)
+	migrate -path $(MIGRATIONS_DIR) -database "$$DATABASE_URL" up
+
+migrate-down:
+	@test -n "$$DATABASE_URL" || (echo "Error: DATABASE_URL is not set" >&2; exit 1)
+	migrate -path $(MIGRATIONS_DIR) -database "$$DATABASE_URL" down 1
+
+migrate-version:
+	$test -n "$$DATABASE_URL" || (echo "Error: DATABASE_URL is not set" >&2; exit 1)
+	migrate -path $(MIGRATIONS_DIR) -database "$$DATABASE_URL" version
+
+migrate-force:
+	$test -n "$$DATABASE_URL" || (echo "Error: DATABASE_URL is not set" >&2; exit 1)
+	@test -n "$(version)" || (echo "Usage: make migrate-force version=1" >&2; exit 1)
+	migrate -path $(MIGRATIONS_DIR) -database "$$DATABASE_URL" force "$(version)"
