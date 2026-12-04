@@ -18,6 +18,7 @@ func TestDomainErrors(t *testing.T) {
 		{name: "immutable content hash", err: ErrContentHashImmutable},
 		{name: "invalid transition", err: ErrInvalidTransition},
 		{name: "archived asset", err: ErrAssetArchived},
+		{name: "invalid status", err: ErrInvalidStatus},
 	}
 
 	for _, tt := range tests {

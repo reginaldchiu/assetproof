@@ -14,7 +14,7 @@ func TestNewOwnerID(t *testing.T) {
 	}
 
 	if _, err := uuid.Parse(id.String()); err != nil {
-		t.Fatalf("expected valid UUID, got eeror: %v", err)
+		t.Fatalf("expected valid UUID, got eror: %v", err)
 	}
 }
 
