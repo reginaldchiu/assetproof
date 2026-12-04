@@ -15,7 +15,7 @@ func NewContentHash(value string) (ContentHash, error) {
 	value = strings.TrimSpace(value)
 
 	if len(value) != SHA256HexLength {
-		return "", fmt.Errorf("%w: expceted %d hexadecimal characters", ErrInvalidContentHash, SHA256HexLength)
+		return "", fmt.Errorf("%w: expected %d hexadecimal characters", ErrInvalidContentHash, SHA256HexLength)
 	}
 
 	decoded, err := hex.DecodeString(value)
